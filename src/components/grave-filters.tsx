@@ -1,0 +1,51 @@
+import { useEffect, useRef } from 'react'
+
+const INPUT = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 focus:outline-2 focus:outline-[#7c261f]'
+const BUTTON = 'rounded-xl bg-[#7c261f] px-4 py-2.5 font-semibold text-white hover:bg-[#641d18]'
+
+export function GraveFilters() {
+  const filters = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    function handleOutsidePointer(event: PointerEvent) {
+      const panel = filters.current
+      if (panel?.open && event.target instanceof Node && !panel.contains(event.target)) {
+        panel.open = false
+      }
+    }
+
+    document.addEventListener('pointerdown', handleOutsidePointer, true)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointer, true)
+  }, [])
+
+  return (
+    <details ref={filters} className="relative">
+      <summary className="grid size-11 cursor-pointer list-none place-items-center rounded-xl border border-stone-300 bg-white text-[#7c261f] hover:bg-stone-100 [&::-webkit-details-marker]:hidden">
+        <span className="material-icons" aria-hidden="true">filter_list</span>
+        <span className="sr-only">Filtros</span>
+      </summary>
+      <div className="absolute -right-[3.25rem] top-full z-10 mt-2 w-[min(18rem,calc(100vw-2.5rem))] space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-sm shadow-lg sm:right-0">
+        <h2 className="font-bold">Filtros</h2>
+        {['Situação do dízimo', 'Situação do cemitério'].map((label) => (
+          <label key={label} className="block">
+            <span className="mb-1 block">{label}</span>
+            <select className={INPUT} defaultValue="">
+              <option value="">Todas</option>
+              {['Em dia', 'Pendente', 'Não informado'].map((status) => <option key={status}>{status}</option>)}
+            </select>
+          </label>
+        ))}
+        <label className="block">
+          <span className="mb-1 block">Data de falecimento</span>
+          <input className={INPUT} type="date" />
+        </label>
+        <div className="flex justify-end gap-2 border-t border-stone-200 pt-3">
+          <button type="button" className="rounded-xl border border-stone-300 px-3 py-2 font-semibold text-[#7c261f] hover:bg-stone-100">
+            Limpar filtro
+          </button>
+          <button type="button" className={BUTTON}>Filtrar</button>
+        </div>
+      </div>
+    </details>
+  )
+}
