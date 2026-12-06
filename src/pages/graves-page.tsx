@@ -5,8 +5,11 @@ import 'material-icons/iconfont/material-icons.css'
 import { GravesHeader } from '../components/graves-header'
 import { GravesToolbar } from '../components/graves-toolbar'
 import { GravesTable } from '../components/graves-table'
-import { GRAVE_EXAMPLES } from '../constants/grave-examples'
+import { GRAVE_STATUSES } from '../constants/grave-statuses'
+import { useGraves } from '../hooks/use-graves'
+import { archiveGrave, saveGrave } from '../lib/graves'
 import type { GraveRecord } from '../types/pages/graves-page.type'
+import type { GravesProfileProps } from '../types/profile.type'
 
 const INPUT = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 focus:outline-2 focus:outline-[#7c261f]'
 const BUTTON = 'rounded-xl bg-[#7c261f] px-4 py-2.5 font-semibold text-white hover:bg-[#641d18]'
@@ -15,53 +18,54 @@ const EMPTY_GRAVE: GraveRecord = {
   deceased: [{ name: '', date: '' }],
 }
 
-export function GravesPage() {
-  const [records, setRecords] = useState(GRAVE_EXAMPLES)
-  const [selectedNumber, setSelectedNumber] = useState<string | null>(null)
+export function GravesPage({ profile }: GravesProfileProps) {
+  const { records, failed, reload, setSearch, setFilters } = useGraves()
+  const [selected, setSelected] = useState<GraveRecord>()
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const { control, register, reset, handleSubmit } = useForm<GraveRecord>({ defaultValues: EMPTY_GRAVE })
   const { fields, append, remove } = useFieldArray({ control, name: 'deceased' })
 
   function handleOpen(record?: GraveRecord) {
-    setSelectedNumber(record?.number ?? null)
+    setSelected(record)
     setIsConfirmingDelete(false)
     reset(record ?? EMPTY_GRAVE)
     dialog.current?.showModal()
   }
 
-  function handleDelete() {
-    setRecords((current) => current.filter((item) => item.number !== selectedNumber))
-    dialog.current?.close()
-    toast.success('Sepultura excluída da lista.')
-  }
-
-  function handleSave(record: GraveRecord) {
-    const number = record.number.trim()
-    if (!number || records.some((item) => item.number === number && item.number !== selectedNumber)) {
-      toast.error('Informe um número de sepultura válido e ainda não cadastrado.')
-      return
+  async function handleChange(record?: GraveRecord) {
+    if (isSaving || (!record && !selected?.id)) return
+    setIsSaving(true)
+    try {
+      const { error } = record ? await saveGrave(selected?.id ?? null, record) : await archiveGrave(selected?.id ?? '')
+      if (error) {
+        toast.error(error.code === '23505' ? 'Este número de sepultura já está cadastrado.' : 'Não foi possível salvar a operação.')
+        return
+      }
+      dialog.current?.close()
+      toast.success(record ? 'Cadastro salvo.' : 'Sepultura arquivada.')
+      await reload()
+    } finally {
+      setIsSaving(false)
     }
-    const updatedRecord = { ...record, number }
-    setRecords((current) => selectedNumber === null
-      ? [...current, updatedRecord]
-      : current.map((item) => item.number === selectedNumber ? updatedRecord : item))
-    dialog.current?.close()
-    toast.success(selectedNumber === null ? 'Sepultura adicionada à lista.' : 'Alterações salvas.')
   }
 
   return (
     <div className="min-h-screen bg-[#f9f7f5] text-stone-900">
-      <GravesHeader />
+      <GravesHeader profile={profile} />
       <main className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-        <GravesToolbar onAdd={() => handleOpen()} />
-        <GravesTable records={records} onOpen={handleOpen} />
+        <GravesToolbar onAdd={() => handleOpen()} onSearch={setSearch} onFilter={setFilters} />
+        {failed && <button type="button" onClick={() => void reload()}>Tentar carregar novamente</button>}
+        {!records && !failed && <p role="status">Carregando sepulturas…</p>}
+        {records?.length === 0 && <p role="status">Nenhuma sepultura encontrada.</p>}
+        {records && records.length > 0 && <GravesTable records={records} onOpen={handleOpen} />}
       </main>
       <dialog ref={dialog} aria-labelledby="grave-title" className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-stone-950/50 sm:p-8">
         <h2 id="grave-title" className="mb-5 text-2xl font-bold">
-          {selectedNumber === null ? 'Nova sepultura' : `Sepultura ${selectedNumber}`}
+          {selected ? `Sepultura ${selected.number}` : 'Nova sepultura'}
         </h2>
-        <form className="space-y-5" onSubmit={(event) => void handleSubmit(handleSave)(event)} hidden={isConfirmingDelete}>
+        <form className="space-y-5" onSubmit={(event) => void handleSubmit(handleChange)(event)} hidden={isConfirmingDelete}>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>Número da sepultura<input className={INPUT} required {...register('number')} /></label>
             <label>Responsável pela sepultura<input className={INPUT} required {...register('keeper')} /></label>
@@ -71,7 +75,7 @@ export function GravesPage() {
               <label key={field}>{field === 'tithe' ? 'Situação do dízimo' : 'Situação do cemitério'}
                 <select className={INPUT} required {...register(field)}>
                   <option value="">Selecione</option>
-                  {['Em dia', 'Pendente', 'Não informado'].map((status) => <option key={status}>{status}</option>)}
+                  {Object.entries(GRAVE_STATUSES[field]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
             ))}
@@ -89,20 +93,20 @@ export function GravesPage() {
           </button>
           <div className="flex justify-end gap-4 border-t border-stone-200 pt-4">
             <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
-            {selectedNumber !== null && (
+            {selected && (
               <button type="button" className="mr-auto font-semibold text-red-700" onClick={() => setIsConfirmingDelete(true)}>
-                Excluir
+                Arquivar
               </button>
             )}
-            <button className={BUTTON} type="submit">{selectedNumber === null ? 'Cadastrar sepultura' : 'Salvar alterações'}</button>
+            <button className={BUTTON} type="submit" disabled={isSaving}>{selected ? 'Salvar alterações' : 'Cadastrar sepultura'}</button>
           </div>
         </form>
         {isConfirmingDelete && (
           <div className="space-y-4">
-            <p role="alert">Confirma a exclusão da sepultura {selectedNumber} da lista?</p>
+            <p role="alert">Confirma o arquivamento da sepultura {selected?.number}?</p>
             <div className="flex justify-end gap-4">
               <button type="button" onClick={() => setIsConfirmingDelete(false)}>Voltar</button>
-              <button type="button" className={BUTTON} onClick={handleDelete}>Confirmar exclusão</button>
+              <button type="button" className={BUTTON} disabled={isSaving} onClick={() => void handleChange()}>Confirmar arquivamento</button>
             </div>
           </div>
         )}

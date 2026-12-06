@@ -1,4 +1,5 @@
 import type { GravesTableProps } from '../types/pages/graves-page.type'
+import { getStatusLabel } from '../constants/grave-statuses'
 
 export function GravesTable({ records, onOpen }: GravesTableProps) {
   return (
@@ -22,8 +23,8 @@ export function GravesTable({ records, onOpen }: GravesTableProps) {
               <td className="whitespace-normal [overflow-wrap:anywhere]">{record.keeper}</td>
               <td className="hidden md:table-cell">{record.phone}</td>
               <td className="hidden md:table-cell">{record.address}</td>
-              <td className="hidden md:table-cell">{record.tithe}</td>
-              <td className="hidden md:table-cell">{record.cemetery}</td>
+              <td className="hidden md:table-cell">{getStatusLabel('tithe', record.tithe)}</td>
+              <td className="hidden md:table-cell">{getStatusLabel('cemetery', record.cemetery)}</td>
               <td className="hidden md:table-cell"><ul>{record.deceased.map((person, index) => (
                 <li key={index}>{person.name} · <time dateTime={person.date}>{person.date.split('-').reverse().join('/')}</time></li>
               ))}</ul></td>

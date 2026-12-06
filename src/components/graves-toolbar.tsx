@@ -1,7 +1,7 @@
 import { GraveFilters } from './grave-filters'
 import type { GravesToolbarProps } from '../types/pages/graves-page.type'
 
-export function GravesToolbar({ onAdd }: GravesToolbarProps) {
+export function GravesToolbar({ onAdd, onSearch, onFilter }: GravesToolbarProps) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
@@ -12,9 +12,9 @@ export function GravesToolbar({ onAdd }: GravesToolbarProps) {
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 focus-within:ring-2 focus-within:ring-[#7c261f] sm:w-56">
           <span className="material-icons text-stone-500" aria-hidden="true">search</span>
           <span className="sr-only">Buscar sepulturas</span>
-          <input className="w-full min-w-0 text-sm outline-none" type="search" placeholder="Buscar sepulturas" />
+          <input className="w-full min-w-0 text-sm outline-none" type="search" placeholder="Buscar sepulturas" onChange={(event) => onSearch(event.target.value)} />
         </label>
-        <GraveFilters />
+        <GraveFilters onFilter={onFilter} />
         <button
           className="grid size-11 shrink-0 place-items-center rounded-xl bg-[#7c261f] text-white hover:bg-[#641d18]"
           type="button"

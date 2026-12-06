@@ -10,9 +10,22 @@ export interface GravesTableProps {
 
 export interface GravesToolbarProps {
   onAdd: () => void
+  onSearch: (query: string) => void
+  onFilter: (filters: GraveFilterValues) => void
+}
+
+export interface GraveFilterValues {
+  tithe: string
+  cemetery: string
+  deathDate: string
+}
+
+export interface GraveFiltersProps {
+  onFilter: (filters: GraveFilterValues) => void
 }
 
 export interface GraveRecord {
+  id?: string
   number: string
   keeper: string
   phone: string
