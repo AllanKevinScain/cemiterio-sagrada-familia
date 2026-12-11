@@ -7,3 +7,7 @@ export interface Profile {
 export interface GravesProfileProps {
   profile: Profile
 }
+
+export interface GravesAccessProps {
+  userId: string
+}

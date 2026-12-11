@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import toast from 'react-hot-toast'
-import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, LockKeyhole, Mail, MoveRight } from 'lucide-react'
 import { BrandMark } from '../components/brand-mark'
 import { LoginVisual } from '../components/login-visual'
@@ -9,7 +8,6 @@ import type { LoginFormData } from '../types/pages/login-page.type'
 import { rememberSession, supabase } from '../lib/supabase'
 
 export function LoginPage() {
-  const navigate = useNavigate()
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
   const { register, handleSubmit, getValues, formState: { errors, isSubmitting } } = useForm<LoginFormData>({
     defaultValues: { email: '', password: '', remember: false },
@@ -21,7 +19,6 @@ export function LoginPage() {
       toast.error('Não foi possível entrar. Confira o e-mail e a senha.')
       return
     }
-    navigate('/graves', { replace: true })
   }
   async function handleRecovery() {
     const email = getValues('email').trim()
