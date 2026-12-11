@@ -1,3 +1,9 @@
+import type { UseFormRegister } from 'react-hook-form'
+
+export interface GraveFieldsProps {
+  register: UseFormRegister<GraveRecord>
+}
+
 export interface DeceasedPerson {
   name: string
   date: string
@@ -32,5 +38,9 @@ export interface GraveRecord {
   address: string
   tithe: string
   cemetery: string
+  spaceType: '' | 'grave' | 'niche'
+  titheNotes: string
+  cemeteryNotes: string
+  generalNotes: string
   deceased: DeceasedPerson[]
 }

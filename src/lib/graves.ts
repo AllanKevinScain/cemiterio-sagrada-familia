@@ -3,7 +3,7 @@ import type { GraveRecord } from '../types/pages/graves-page.type'
 
 export async function listGraves() {
   const { data, error } = await supabase.from('graves')
-    .select('id, grave_number, responsible_name, phone, address, tithe_status, cemetery_status, deceased_people(full_name, date_of_death)')
+    .select('id, grave_number, responsible_name, phone, address, tithe_status, cemetery_status, space_type, tithe_notes, cemetery_notes, general_notes, deceased_people(full_name, date_of_death)')
     .is('archived_at', null)
     .order('grave_number')
 
@@ -16,6 +16,10 @@ export async function listGraves() {
     address: row.address,
     tithe: row.tithe_status,
     cemetery: row.cemetery_status,
+    spaceType: row.space_type ?? '',
+    titheNotes: row.tithe_notes ?? '',
+    cemeteryNotes: row.cemetery_notes ?? '',
+    generalNotes: row.general_notes ?? '',
     deceased: row.deceased_people.map((person) => ({ name: person.full_name, date: person.date_of_death })),
   }))
 }
@@ -30,6 +34,10 @@ export async function saveGrave(id: string | null, record: GraveRecord) {
       address: record.address,
       tithe_status: record.tithe,
       cemetery_status: record.cemetery,
+      space_type: record.spaceType,
+      tithe_notes: record.titheNotes,
+      cemetery_notes: record.cemeteryNotes,
+      general_notes: record.generalNotes,
     },
     people: record.deceased.map((person) => ({ full_name: person.name, date_of_death: person.date })),
   })

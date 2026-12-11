@@ -5,7 +5,8 @@ import 'material-icons/iconfont/material-icons.css'
 import { GravesHeader } from '../components/graves-header'
 import { GravesToolbar } from '../components/graves-toolbar'
 import { GravesTable } from '../components/graves-table'
-import { GRAVE_STATUSES } from '../constants/grave-statuses'
+import { GraveFields } from '../components/grave-fields'
+import { RequiredMark } from '../components/required-mark'
 import { useGraves } from '../hooks/use-graves'
 import { archiveGrave, saveGrave } from '../lib/graves'
 import type { GraveRecord } from '../types/pages/graves-page.type'
@@ -15,6 +16,7 @@ const INPUT = 'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 focu
 const BUTTON = 'rounded-xl bg-[#7c261f] px-4 py-2.5 font-semibold text-white hover:bg-[#641d18]'
 const EMPTY_GRAVE: GraveRecord = {
   number: '', keeper: '', phone: '', address: '', tithe: '', cemetery: '',
+  spaceType: '', titheNotes: '', cemeteryNotes: '', generalNotes: '',
   deceased: [{ name: '', date: '' }],
 }
 
@@ -61,48 +63,51 @@ export function GravesPage({ profile }: GravesProfileProps) {
         {records?.length === 0 && <p role="status">Nenhuma sepultura encontrada.</p>}
         {records && records.length > 0 && <GravesTable records={records} onOpen={handleOpen} />}
       </main>
-      <dialog ref={dialog} aria-labelledby="grave-title" className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl backdrop:bg-stone-950/50 sm:p-8">
-        <h2 id="grave-title" className="mb-5 text-2xl font-bold">
-          {selected ? `Sepultura ${selected.number}` : 'Nova sepultura'}
-        </h2>
-        <form className="space-y-5" onSubmit={(event) => void handleSubmit(handleChange)(event)} hidden={isConfirmingDelete}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label>Número da sepultura<input className={INPUT} required {...register('number')} /></label>
-            <label>Responsável pela sepultura<input className={INPUT} required {...register('keeper')} /></label>
-            <label>Telefone<input className={INPUT} type="tel" required {...register('phone')} /></label>
-            <label>Endereço<input className={INPUT} required {...register('address')} /></label>
-            {(['tithe', 'cemetery'] as const).map((field) => (
-              <label key={field}>{field === 'tithe' ? 'Situação do dízimo' : 'Situação do cemitério'}
-                <select className={INPUT} required {...register(field)}>
-                  <option value="">Selecione</option>
-                  {Object.entries(GRAVE_STATUSES[field]).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
+      <dialog ref={dialog} aria-labelledby="grave-title" className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-xl backdrop:bg-stone-950/50 open:flex">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-stone-200 px-6 py-4 sm:px-8">
+          <h2 id="grave-title" className="text-2xl font-bold">
+            {selected ? `Sepultura ${selected.number}` : 'Nova sepultura'}
+          </h2>
+          <button
+            type="button"
+            aria-label="Fechar cadastro"
+            disabled={isSaving}
+            onClick={() => dialog.current?.close()}
+            className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f4ebe5] text-[#7c261f] shadow-sm hover:bg-stone-200 disabled:opacity-60"
+          >
+            <span className="material-icons" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <form id="grave-form" className="min-h-0 space-y-5 overflow-y-auto overscroll-contain px-6 py-5 sm:px-8" onSubmit={(event) => void handleSubmit(handleChange)(event)} hidden={isConfirmingDelete}>
+          <GraveFields register={register} />
           {fields.map((field, index) => (
             <fieldset key={field.id} className="grid gap-3 rounded-xl border border-stone-200 p-4 sm:grid-cols-2">
               <legend className="px-2 font-semibold">Falecido {index + 1}</legend>
-              <label>Nome do falecido<input className={INPUT} required {...register(`deceased.${index}.name`)} /></label>
-              <label>Data de falecimento<input className={INPUT} type="date" required {...register(`deceased.${index}.date`)} /></label>
+              <label>Nome do falecido<RequiredMark /><input className={INPUT} required {...register(`deceased.${index}.name`)} /></label>
+              <label>Data de falecimento<RequiredMark /><input className={INPUT} type="date" required {...register(`deceased.${index}.date`)} /></label>
               {fields.length > 1 && <button type="button" className="justify-self-start text-sm text-[#7c261f]" onClick={() => remove(index)}>Remover falecido</button>}
             </fieldset>
           ))}
           <button type="button" className="inline-flex items-center gap-1 font-semibold text-[#7c261f]" onClick={() => append({ name: '', date: '' })}>
             <span className="material-icons" aria-hidden="true">add</span> Adicionar falecido
           </button>
-          <div className="flex justify-end gap-4 border-t border-stone-200 pt-4">
+          <label className="block">Observações gerais
+            <textarea className={INPUT} rows={3} {...register('generalNotes')} />
+          </label>
+        </form>
+        {!isConfirmingDelete && (
+          <footer className="flex shrink-0 flex-wrap justify-end gap-4 border-t border-stone-200 px-6 py-4 sm:px-8">
             <button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
             {selected && (
               <button type="button" className="mr-auto font-semibold text-red-700" onClick={() => setIsConfirmingDelete(true)}>
                 Arquivar
               </button>
             )}
-            <button className={BUTTON} type="submit" disabled={isSaving}>{selected ? 'Salvar alterações' : 'Cadastrar sepultura'}</button>
-          </div>
-        </form>
+            <button className={BUTTON} form="grave-form" type="submit" disabled={isSaving}>{selected ? 'Salvar alterações' : 'Cadastrar sepultura'}</button>
+          </footer>
+        )}
         {isConfirmingDelete && (
-          <div className="space-y-4">
+          <div className="min-h-0 space-y-4 overflow-y-auto px-6 py-5 sm:px-8">
             <p role="alert">Confirma o arquivamento da sepultura {selected?.number}?</p>
             <div className="flex justify-end gap-4">
               <button type="button" onClick={() => setIsConfirmingDelete(false)}>Voltar</button>
